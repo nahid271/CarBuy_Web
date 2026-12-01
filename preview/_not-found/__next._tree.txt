@@ -1,5 +1,5 @@
 :HL["/CarBuy_Web/preview/_next/static/chunks/00loxnox9v9il.css","style"]
-:HL["/CarBuy_Web/preview/_next/static/chunks/24d0n49xvxbzs.css","style"]
+:HL["/CarBuy_Web/preview/_next/static/chunks/3i5fy7f2mj1dc.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"2J_XEMaegWLmPPR-g13Vi","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"c2Dvfpofk6kjmlJZj71P-","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

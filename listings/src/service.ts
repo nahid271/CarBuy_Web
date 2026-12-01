@@ -1,3 +1,4 @@
+import { priceHypothesesBdt } from '../../shared/pricing.ts';
 import { randomUUID } from 'node:crypto';
 import type { CatalogService } from '../../vehicle-data/src/catalog.ts';
 import { chassisFormat } from '../../vehicle-data/src/validation.ts';
@@ -73,7 +74,7 @@ export class ListingService {
     catalog: CatalogService,
     billing: BillingPort,
     clock: () => Date = () => new Date(),
-    privateFeeBdt = 400,
+    privateFeeBdt: number = priceHypothesesBdt.private_listing,
     translation?: TranslationPort,
   ) { this.store=store;this.catalog=catalog;this.billing=billing;this.clock=clock;this.privateFeeBdt=privateFeeBdt;this.translation=translation; }
   async createDraft(actor: Actor): Promise<Listing> {

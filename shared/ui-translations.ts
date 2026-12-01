@@ -382,6 +382,8 @@ export const banglaUi: Record<string, string> = {
   "Leads": "আগ্রহী ক্রেতা",
   "Create stock ad": "স্টকের বিজ্ঞাপন দিন",
   "Open leads inbox": "আগ্রহী ক্রেতার ইনবক্স খুলুন",
+  "Marketplace pricing | CarBuy": "মার্কেটপ্লেসের মূল্যতালিকা | কারবাই",
+  "Dealer pricing": "ডিলারের মূল্যতালিকা",
   "View pricing hypotheses": "সম্ভাব্য মূল্য দেখুন",
   "Messaging and leads": "বার্তা ও আগ্রহী ক্রেতা",
   "Messages are visible only when you switch personas in this same browser. They are not delivered to real people.": "একই ব্রাউজারে পরিচয় বদলালে বার্তাগুলো দেখা যায়। এগুলো বাস্তব মানুষের কাছে পৌঁছায় না।",

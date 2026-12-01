@@ -1,3 +1,4 @@
+import { dealerPacks, priceHypothesesBdt } from '../../shared/pricing.ts';
 import { randomUUID } from 'node:crypto';
 import type { CatalogService } from '../../vehicle-data/src/catalog.ts';
 import type { Actor as ListingActor, ListingData, Listing, SoldVia } from '../../listings/src/types.ts';
@@ -31,7 +32,8 @@ function log(state:DealerState,actorId:string,action:string,orgId?:string,applic
 }
 export const demoDealerConfig:DealerConfig={
   starterCredits:5,foundingStart:'2026-01-01',foundingEnd:'2026-12-31',lowCreditThreshold:2,
-  packs:[{id:'five',credits:5,priceBdt:2000,label:'5 credits'},{id:'ten',credits:10,priceBdt:3600,label:'10 credits'},{id:'twentyfive',credits:25,priceBdt:8000,label:'25 credits'}],
+  packs: dealerPacks.map(pack => ({ id: pack.id, credits: pack.credits,
+    priceBdt: priceHypothesesBdt[pack.product], label: `${pack.credits} credits` })),
 };
 
 export class DealerService {

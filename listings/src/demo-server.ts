@@ -1,3 +1,4 @@
+import { priceHypothesesBdt } from '../../shared/pricing.ts';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -41,7 +42,7 @@ createServer(async (req,res) => {
     const url = new URL(req.url ?? '/', `http://localhost:${port}`);
     const path = url.pathname;
     if (req.method==='GET' && path==='/api/catalog') {
-      json(res,200,{catalog:await catalog.snapshot(),values:{body:bodyValues,fuel:fuelValues,transmission:transmissionValues},steps:['chassis','confirm_vehicle','condition_papers','mileage_price','photos','description','location','preview','payment','review']});return;
+      json(res,200,{catalog:await catalog.snapshot(),privateFeeBdt:priceHypothesesBdt.private_listing,values:{body:bodyValues,fuel:fuelValues,transmission:transmissionValues},steps:['chassis','confirm_vehicle','condition_papers','mileage_price','photos','description','location','preview','payment','review']});return;
     }
     if (req.method==='GET' && path==='/api/decode') {json(res,200,await catalog.decode(url.searchParams.get('value')??''));return;}
     if (req.method==='POST' && path==='/api/catalog-request') {const b=await body(req);json(res,200,await catalog.submitUnknown(b.kind,b.text,b.context));return;}
