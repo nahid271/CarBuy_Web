@@ -1,4 +1,4 @@
-import { createHash, createCipheriv, createDecipheriv, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
 const derive = promisify(scrypt)
@@ -34,19 +34,21 @@ export async function passwordMatches(password, stored) {
  const key = await derive(password, salt, 32, hashOptions)
  return timingSafeEqual(key, Buffer.from(hash, 'base64url')) && !!stored
 }
-export function seal(env, data, owner) {
- const key = Buffer.from(env.DATA_KEY || '', 'base64')
- if (key.length !== 32) fail(503,'vault_unavailable')
- const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', key, iv)
- cipher.setAAD(Buffer.from(owner))
- const bytes = Buffer.concat([cipher.update(JSON.stringify(data)), cipher.final()])
- return Buffer.concat([iv,cipher.getAuthTag(),bytes]).toString('base64')
+async function vaultKey(env) {
+ const bytes=Buffer.from(env.DATA_KEY || '', 'base64')
+ if(bytes.length!==32)fail(503,'vault_unavailable')
+ return crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt'])
 }
-export function unseal(env, text, owner) {
- const bytes = Buffer.from(text,'base64')
- const cipher = createDecipheriv('aes-256-gcm',Buffer.from(env.DATA_KEY,'base64'),bytes.subarray(0,12))
- cipher.setAAD(Buffer.from(owner)); cipher.setAuthTag(bytes.subarray(12,28))
- return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString())
+export async function seal(env,data,owner) {
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const bytes=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:Buffer.from(owner)},await vaultKey(env),Buffer.from(JSON.stringify(data))))
+ // Preserve the original vault format: IV, 16-byte authentication tag, ciphertext.
+ return Buffer.concat([iv,bytes.subarray(-16),bytes.subarray(0,-16)]).toString('base64')
+}
+export async function unseal(env,text,owner) {
+ const bytes=Buffer.from(text,'base64')
+ const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:Buffer.from(owner)},await vaultKey(env),Buffer.concat([bytes.subarray(28),bytes.subarray(12,28)]))
+ return JSON.parse(new TextDecoder().decode(plaintext))
 }
 export const sql = (env, query, ...params) => env.DB.prepare(query).bind(...params)
 export async function limit(env, key, max, interval) {

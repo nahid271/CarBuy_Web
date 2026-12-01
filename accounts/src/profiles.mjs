@@ -35,7 +35,7 @@ export async function saveBusiness(env,u,b) {
   let url; try {url=new URL(details[key])} catch {fail(400,'invalid_fields')}
   if (url.protocol!=='https:' || url.username || url.password) fail(400,'invalid_fields')
  }
- const legal=old?unseal(env,old.legal_cipher,u.id):{}
+ const legal=old?await unseal(env,old.legal_cipher,u.id):{}
  for (const key of ['licence','tin','nid']) if (b[key]) legal[key]=bounded(b[key],64)
  if (legal.nid && !/^(?:\d{10}|\d{13}|\d{17})$/.test(legal.nid)) fail(400,'invalid_nid')
  if (legal.tin && !/^\d{12}$/.test(legal.tin)) fail(400,'invalid_tin')
@@ -43,7 +43,7 @@ export async function saveBusiness(env,u,b) {
   if (!u.phone) fail(403,'verify_mobile')
   if (!u.display_name || !details.address || !details.district || !details.phone || !details.logo || !details.hours || !legal.licence || !legal.tin || !legal.nid) fail(400,'missing_business')
  }
- const status=b.submit?'pending':'draft', cipher=seal(env,legal,u.id)
+ const status=b.submit?'pending':'draft', cipher=await seal(env,legal,u.id)
  const result=await sql(env,`INSERT INTO showrooms(member,category,details,legal_cipher,status,revised) VALUES(?,?,?,?,?,1)
   ON CONFLICT(member) DO UPDATE SET category=excluded.category,details=excluded.details,legal_cipher=excluded.legal_cipher,
    status=excluded.status,revised=showrooms.revised+1,review_method=NULL,reviewed=NULL WHERE showrooms.revised=?`,

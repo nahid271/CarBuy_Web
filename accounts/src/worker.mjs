@@ -93,7 +93,7 @@ async function api(req,env,path) {
   if (path==='export') {
    const data=await overview(env,u), business=await sql(env,'SELECT legal_cipher FROM showrooms WHERE member=?',u.id).first()
    const requests=await sql(env,'SELECT plan,fee,created FROM membership_requests WHERE member=? ORDER BY created',u.id).all()
-   return reply({...data,legal:business?unseal(env,business.legal_cipher,u.id):null,planHistory:requests.results})
+   return reply({...data,legal:business?await unseal(env,business.legal_cipher,u.id):null,planHistory:requests.results})
   }
   if (path==='delete') {
    if (b.confirm!==true) fail(400,'confirm_delete')
