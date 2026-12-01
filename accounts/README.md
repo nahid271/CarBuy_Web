@@ -1,6 +1,8 @@
 # CarBuy accounts
 
-Cloudflare Workers serves the storefront and the same-origin /api/account endpoints. D1 persists users, private business records, sessions, saved cars, plan requests and operator reviews. GitHub Pages serves a public plan comparison. It can link to the configured account host, and does not accept credentials on the static origin.
+The [public account host](https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/account) serves the sign-in screen and same-origin `/api/account` endpoints. Its D1 database persists users, private business records, sessions, saved cars and plan requests. The GitHub Pages marketplace links to this account host. Password registration, sign-in and saved business drafts were checked against the public deployment on 1 December 2026. The source and Sites build live in [hosted-site](./hosted-site/). The original Workers package in this directory remains the reference implementation and test harness.
+
+Google and SMS buttons are disabled on the public host until their provider credentials are installed and an actual provider flow passes. Paid memberships record interest only; no payment or listing entitlement is granted.
 
 ## Local development
 
@@ -17,7 +19,13 @@ npm run dev
 
 Open http://127.0.0.1:8787/CarBuy_Web/preview/account/. The key initialisation creates a new local installation. An existing installation needs its original key to read encrypted dealer data. The .dev.vars and .wrangler directory are private and excluded from Git. Run npm test for isolated account and cryptographic provider-fixture tests.
 
-## Provider deployment
+## Provider activation on the hosted account site
+
+Build `hosted-site` with `npm ci && npm run build`. The `.openai/hosting.json` file names the existing Sites project and its D1 binding. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on that Sites project after creating a CarBuy web OAuth client. Its exact authorized redirect URI is `https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/api/account/google/callback`. Redeploy the saved version and check a real Google account on the public `/account` page. Keep the client secret in the Sites environment, never in Git. `DATA_KEY` is already set there; changing it without a data migration would make saved legal identifiers unreadable.
+
+To enable SMS, configure a verified Bangladesh-capable Twilio Verify service and set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_VERIFY_SERVICE_SID` on the same Sites project. Check real delivery and completion on a +880 number. Provider setup may incur charges.
+
+## Alternative Cloudflare Workers deployment
 
 Use an owner-controlled Cloudflare account. Sign in to Wrangler, create a D1 database named carbuy-accounts and bind its returned database_id in wrangler.jsonc. Use a stable HTTPS Workers domain. Migrate and deploy the app assets from the same origin as the API. Set the persistent DATA_KEY secret to a unique base64-encoded 32-byte key, backed up in the owner's secret manager. Plan and test a vault re-encryption migration before replacing that key. An operator handling real applicants needs an approved retention policy for business records, D1 backups and identity evidence.
 

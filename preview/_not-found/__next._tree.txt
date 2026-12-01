@@ -2,4 +2,4 @@
 :HL["/CarBuy_Web/preview/_next/static/chunks/22tfjap1z8po4.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"8O5WlUn52b3ExuWzZoFrS","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"KffyWTslroLiQ65c2xkOu","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

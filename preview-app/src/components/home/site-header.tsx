@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { hostedAccount } from "@/lib/hosted-account"
 import Link from "next/link"
 import { useMotionValueEvent, useScroll } from "motion/react"
 import { ArrowUpRightIcon, MenuIcon } from "lucide-react"
@@ -24,7 +25,7 @@ import { Container } from "./section"
 
 const nav = [
   { href: "/cars", en: "Buy", bn: "গাড়ি কিনুন" },
-  { href: "/account", en: "Account", bn: "অ্যাকাউন্ট" },
+  { href: hostedAccount, en: "Account", bn: "অ্যাকাউন্ট" },
   { href: "/post-ad", en: "Sell", bn: "গাড়ি বিক্রি" },
   { href: "/dealer-sign-up", en: "Dealers", bn: "ডিলার" },
   { href: "/pricing", en: "Pricing", bn: "মূল্য" },

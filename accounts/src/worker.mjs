@@ -2,6 +2,7 @@ import { bounded, cookie, cookieValue, digest, fail, handle, limit, member, now,
 import { checkSms, googleCallback, googleEnabled, googleStart, sendSms, smsEnabled } from './providers.mjs'
 import {teamAction, publicProfile} from './teams.mjs'
 import { choosePlan, overview, saveBusiness, saveListing, saveProfile } from './profiles.mjs'
+import { memberRoles } from '../../shared/membership.ts'
 
 const accountPage='/CarBuy_Web/preview/account/'
 const noCache={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
@@ -40,9 +41,11 @@ async function api(req,env,path) {
  if (['register','login','sms','sms-check','google','recover'].includes(path)) await limit(env,'auth-ip:'+ip,45,900)
  if (path==='register') {
   await limit(env,'register:'+ip,10,3600)
+  const role=b.role??'buyer'
+  if (!Object.hasOwn(memberRoles,role)) fail(400,'invalid_role')
   const username=handle(b.handle), hash=await passwordHash(b.password), id=crypto.randomUUID()
   const recovery=token()
-  const created=await sql(env,'INSERT INTO members(id,handle,password_hash,display_name,created,recovery_digest) VALUES(?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING',id,username,hash,bounded(b.name,80,true),now(),digest(recovery)).run()
+  const created=await sql(env,'INSERT INTO members(id,handle,password_hash,display_name,role,created,recovery_digest) VALUES(?,?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING',id,username,hash,bounded(b.name,80,true),role,now(),digest(recovery)).run()
   if (!created.meta.changes) fail(409,'handle_taken')
   return reply({ok:true,recovery},201,{'Set-Cookie':await session(req,env,id)})
  }

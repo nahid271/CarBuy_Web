@@ -5,3 +5,5 @@ platform/node_modules
 **/.local/
 *.zip
 .document-work/
+/sites/
+/carbuy-accounts-site.tar.gz

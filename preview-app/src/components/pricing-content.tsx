@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { hostedAccount } from "@/lib/hosted-account"
 import Image from "next/image"
 import { ArrowUpRight, Plus } from "lucide-react"
 import { PricingEstimator } from "@/components/pricing-estimator"
@@ -30,7 +31,7 @@ export function PricingContent() {
       </div>
     </header>
     <PricingEstimator />
-    <Link href="/account#memberships" className="mt-6 inline-flex rounded-full border px-5 py-3 text-sm font-semibold">{bn ? "বিনামূল্যে সদস্যতা ও শোরুম প্ল্যান দেখুন" : "Compare free membership and showroom plans"}</Link>
+    <Link href={hostedAccount+"#memberships"} className="mt-6 inline-flex rounded-full border px-5 py-3 text-sm font-semibold">{bn ? "বিনামূল্যে সদস্যতা ও শোরুম প্ল্যান দেখুন" : "Compare free membership and showroom plans"}</Link>
     <div className="mt-14 grid gap-8 border-t pt-10 md:grid-cols-[1fr_2fr]">
       <div><h2 className="text-2xl font-semibold tracking-tight">{bn ? "ফি ও ফেরতের নিয়ম" : "Fees and refunds"}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{bn ? "প্রস্তাবিত সেবার শর্তাবলি" : "Terms for the proposed services"}</p></div>
