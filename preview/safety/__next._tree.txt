@@ -5,4 +5,4 @@
 :HL["/CarBuy_Web/preview/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":{"n":"slug","t":"d","k":"safety","s":["account","build-status","cars","post-ad","pricing","studio"]},"h":96,"c":"$Q2"}]]
-0:{"b":"KffyWTslroLiQ65c2xkOu","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"uybo0Q-Hd_4BmgU4FBP04","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

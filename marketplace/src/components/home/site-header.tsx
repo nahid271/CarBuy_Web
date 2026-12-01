@@ -24,7 +24,6 @@ import { Container } from "./section"
 
 const nav = [
   { href: "/cars", en: "Buy", bn: "গাড়ি কিনুন" },
-  { href: "/account", en: "Account", bn: "অ্যাকাউন্ট" },
   { href: "/post-ad", en: "Sell", bn: "গাড়ি বিক্রি" },
   { href: "/dealer-sign-up", en: "Dealers", bn: "ডিলার" },
   { href: "/pricing", en: "Pricing", bn: "মূল্য" },
@@ -81,6 +80,13 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
+          <Link
+            href={`/account?lang=${language}`}
+            prefetch={false}
+            className="inline-flex h-9 items-center whitespace-nowrap rounded-full border px-3 text-sm font-semibold hover:bg-muted"
+          >
+            {language === "bn" ? "সাইন ইন" : "Sign in"}
+          </Link>
           <LanguageToggle />
           <ThemeToggle />
           <Link

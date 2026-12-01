@@ -83,7 +83,7 @@ export function PricingEstimator() {
   }
   const paths = {
     private: ["/post-ad", t("Start a car ad", "গাড়ির বিজ্ঞাপন দিন")],
-    dealer: ["/studio?tab=dealer&persona=demo-dealer", t("Open dealer workspace", "ডিলার ড্যাশবোর্ড দেখুন")],
+    dealer: [`/account?role=reconditioned&lang=${language}`, t("Open showroom account", "শোরুম অ্যাকাউন্ট খুলুন")],
     buyer: ["/cars", t("Browse cars", "গাড়ি দেখুন")],
   }
   const choicePrices = {

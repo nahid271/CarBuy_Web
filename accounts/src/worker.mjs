@@ -26,8 +26,11 @@ async function api(req,env,path) {
  if (req.method==='GET' && path==='google/callback') {
   try {
    const res=await googleCallback(req,env)
-   return redirect(res.origin+(env.ACCOUNT_PATH||accountPage),[res.cookie,cookie(req,'cb_flow','',0)])
-  } catch {return redirect(site+(env.ACCOUNT_PATH||accountPage)+'?auth=failed',[cookie(req,'cb_flow','',0)])}
+   return redirect(res.origin+(env.ACCOUNT_PATH||accountPage)+'?'+res.query,[res.cookie,cookie(req,'cb_flow','',0)])
+  } catch (error) {
+   const reason=['google_cancelled','expired_code','identity_in_use'].includes(error.code)?error.code:'google_failed'
+   return redirect(site+(env.ACCOUNT_PATH||accountPage)+'?auth=failed&reason='+reason,[cookie(req,'cb_flow','',0)])
+  }
  }
  if (req.method==='GET' && /^public\/[a-f0-9-]{36}$/.test(path)) return reply(await publicProfile(env,path.slice(7)))
  if (req.method==='GET' && path==='me') {
@@ -37,17 +40,20 @@ async function api(req,env,path) {
  if (req.method!=='POST') fail(405,'invalid_request')
  if (req.headers.get('Origin')!==site) fail(403,'invalid_origin')
  const b=await body(req)
+ const expectedMember=req.headers.get('X-CarBuy-Member')
+ if (['google','sms','sms-check'].includes(path) && expectedMember && (await member(req,env,false))?.id!==expectedMember) fail(409,'session_changed')
  const ip=req.headers.get('CF-Connecting-IP') || 'local'
  if (['register','login','sms','sms-check','google','recover'].includes(path)) await limit(env,'auth-ip:'+ip,45,900)
  if (path==='register') {
   await limit(env,'register:'+ip,10,3600)
-  const role=b.role??'buyer'
+  const role=b.role??'buyer', lang=b.lang??'en'
+  if (!['en','bn'].includes(lang)) fail(400,'invalid_fields')
   if (!Object.hasOwn(memberRoles,role)) fail(400,'invalid_role')
   const username=handle(b.handle), hash=await passwordHash(b.password), id=crypto.randomUUID()
   const recovery=token()
-  const created=await sql(env,'INSERT INTO members(id,handle,password_hash,display_name,role,created,recovery_digest) VALUES(?,?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING',id,username,hash,bounded(b.name,80,true),role,now(),digest(recovery)).run()
+  const created=await sql(env,'INSERT INTO members(id,handle,password_hash,display_name,role,lang,created,recovery_digest) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(handle) DO NOTHING',id,username,hash,bounded(b.name,80,true),role,lang,now(),digest(recovery)).run()
   if (!created.meta.changes) fail(409,'handle_taken')
-  return reply({ok:true,recovery},201,{'Set-Cookie':await session(req,env,id)})
+  return reply({ok:true,recovery,memberId:id},201,{'Set-Cookie':await session(req,env,id)})
  }
  if (path==='recover') {
   const username=handle(b.handle)
@@ -60,7 +66,7 @@ async function api(req,env,path) {
   const updated=await sql(env,'UPDATE members SET password_hash=?,recovery_digest=? WHERE id=? AND recovery_digest=? AND deleted IS NULL RETURNING id',hash,digest(recovery),account.id,match).first()
   if(!updated)fail(401,'recovery_failed')
   await sql(env,'DELETE FROM sessions WHERE member=?',account.id).run()
-  return reply({ok:true,recovery},200,{'Set-Cookie':await session(req,env,account.id)})
+  return reply({ok:true,recovery,memberId:account.id},200,{'Set-Cookie':await session(req,env,account.id)})
  }
  if (path==='login') {
   const username=handle(b.handle)
@@ -70,12 +76,13 @@ async function api(req,env,path) {
   return reply({ok:true},200,{'Set-Cookie':await session(req,env,row.id)})
  }
  if (path==='google') {
-  const flow=await googleStart(req,env,site)
+  const flow=await googleStart(req,env,site,b)
   return reply({url:flow.url},200,{'Set-Cookie':flow.cookie})
  }
  if (path==='sms') return reply({ok:true},200,{'Set-Cookie':await sendSms(req,env,b)})
  if (path==='sms-check') return reply({ok:true},200,{'Set-Cookie':await checkSms(req,env,b)})
  const u=await member(req,env)
+ if (expectedMember && expectedMember!==u.id) fail(409,'session_changed')
  if (path==='logout') {
   await sql(env,'DELETE FROM sessions WHERE digest=?',digest(cookieValue(req,'cb_session'))).run()
   return reply({ok:true},200,{'Set-Cookie':cookie(req,'cb_session','',0)})
@@ -91,7 +98,7 @@ async function api(req,env,path) {
    if (!u.handle) fail(400,'invalid_handle')
    const recovery=token()
    await sql(env,'UPDATE members SET recovery_digest=? WHERE id=?',digest(recovery),u.id).run()
-   return reply({ok:true,recovery})
+   return reply({ok:true,recovery,memberId:u.id})
   }
   if (path==='export') {
    const data=await overview(env,u), business=await sql(env,'SELECT legal_cipher FROM showrooms WHERE member=?',u.id).first()

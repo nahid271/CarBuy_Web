@@ -2,7 +2,7 @@
 
 The [public account host](https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/account) serves the sign-in screen and same-origin `/api/account` endpoints. Its D1 database persists users, private business records, sessions, saved cars and plan requests. The GitHub Pages marketplace links to this account host. Password registration, sign-in and saved business drafts were checked against the public deployment on 1 December 2026. The source and Sites build live in [hosted-site](./hosted-site/). The original Workers package in this directory remains the reference implementation and test harness.
 
-Google and SMS buttons are disabled on the public host until their provider credentials are installed and an actual provider flow passes. Paid memberships record interest only; no payment or listing entitlement is granted.
+Google sign-in is active on the hosted preview using the dedicated preview OAuth web client in the CarBuy Bangladesh Google Cloud project. Visitors select their Google account when signing in or signing up. The preview also accepts usernames (4–32 characters, starting with an English letter) and passwords (12–128 characters). SMS remains disabled until its provider is configured. Paid memberships record interest only; no payment or listing entitlement is granted.
 
 ## Local development
 
@@ -21,7 +21,7 @@ Open http://127.0.0.1:8787/CarBuy_Web/preview/account/. The key initialisation c
 
 ## Provider activation on the hosted account site
 
-Build `hosted-site` with `npm ci && npm run build`. The `.openai/hosting.json` file names the existing Sites project and its D1 binding. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on that Sites project after creating a CarBuy web OAuth client. Its exact authorized redirect URI is `https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/api/account/google/callback`. Redeploy the saved version and check a real Google account on the public `/account` page. Keep the client secret in the Sites environment, never in Git. `DATA_KEY` is already set there; changing it without a data migration would make saved legal identifiers unreadable.
+Build `hosted-site` with `npm ci && npm run build`. The `.openai/hosting.json` file names the existing Sites project and its D1 binding. The dedicated preview client is configured through the Sites environment variables `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Its exact authorized redirect URI is `https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/api/account/google/callback`. Redeploy the saved version and check a real Google account on the public `/account` page. Keep the client secret in the Sites environment, never in Git. `DATA_KEY` is already set there; changing it without a data migration would make saved legal identifiers unreadable.
 
 To enable SMS, configure a verified Bangladesh-capable Twilio Verify service and set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_VERIFY_SERVICE_SID` on the same Sites project. Check real delivery and completion on a +880 number. Provider setup may incur charges.
 

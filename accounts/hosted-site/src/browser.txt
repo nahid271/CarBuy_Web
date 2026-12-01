@@ -1,17 +1,20 @@
 const $ = selector => document.querySelector(selector)
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
-const roles = { buyer: 'Buyer', private: 'Private seller', reconditioned: 'Reconditioned dealer', used: 'Used car dealer', new: 'Brand new dealer' }
+const catalog = /* CATALOG */
+const query = new URLSearchParams(location.search)
+const roleLabels = () => Object.fromEntries(Object.entries(catalog.memberRoles).map(([key,names])=>[key, t(...names)]))
 const districts = /* DISTRICTS */
 const districtOptions = Object.fromEntries([['', 'Choose district'], ...districts.map(value => [value, value])])
-const plans = { free: ['Free', 0, 'Saved cars, profile and showroom draft'], owner: ['Seller Plus', 500, 'One 60-day listing and seven-day Top placement'], starter: ['Showroom Starter', 1100, 'Five 30-day listings'], growth: ['Showroom Growth', 4000, 'Twenty 30-day listings'] }
-let state, mode = 'login', recovery = '', smsSent = false, role = new URLSearchParams(location.search).get('role') || 'buyer'
-let lang = new URLSearchParams(location.search).get('lang') === 'bn' ? 'bn' : 'en'
-const t = (en, bn) => lang === 'bn' ? bn : en
-const field = (name, label, value = '', type = 'text', required = false) => `<label>${label}<input name="${name}" type="${type}" value="${escape(value)}" ${required ? 'required' : ''}></label>`
-const select = (name, label, values, selected) => `<label>${label}<select name="${name}">${Object.entries(values).map(([value, text]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`
+let state, busy = false, smsSent = false, recovery = null
+let mode = ['register','recover'].includes(query.get('mode')) ? query.get('mode') : 'login'
+let role = Object.hasOwn(catalog.memberRoles,query.get('role')) ? query.get('role') : 'buyer'
+let lang = query.get('lang') === 'bn' ? 'bn' : 'en'
+const t = (en,bn) => lang === 'bn' ? bn : en
+const field = (name, label, value = '', type = 'text', required = false, attrs = '') => `<label>${label}<input name="${name}" type="${type}" ${attrs} value="${escape(value)}" ${required ? 'required' : ''}></label>`
+const select = (name, label, values, selected) => `<label>${label}<select name="${name}">${Object.entries(values).map(([value, text]) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${value === '' ? t('Choose district','জেলা বেছে নিন') : text}</option>`).join('')}</select></label>`
 function notice(message, error = false) { $('#message').textContent = message; $('#message').className = 'notice' + (error ? ' error' : '') }
 async function api(path, body) {
-  const result = await fetch('/api/account/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+  const result = await fetch('/api/account/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...(body && state?.user ? {'X-CarBuy-Member':state.user.id} : {}) }, body: body ? JSON.stringify(body) : undefined })
   const data = await result.json()
   if (!result.ok) throw Error(data.error || 'request_failed')
   return data
@@ -19,21 +22,212 @@ async function api(path, body) {
 function tiers(member) {
   const audience = member?.role || role
   const keys = audience === 'buyer' ? ['free'] : audience === 'private' ? ['free', 'owner'] : ['free', 'starter', 'growth']
-  return `<section id="memberships"><h2>${t('Membership plans', 'সদস্যতার পরিকল্পনা')}</h2><p class="muted">${t('Free membership is active now. Paid selections save a request until checkout is available.', 'ফ্রি সদস্যতা এখনই চালু। পেইড প্ল্যান পছন্দ করলে চেকআউট চালু হওয়া পর্যন্ত অনুরোধ রাখা হবে।')}</p><div class="cards">${keys.map(key => { const [name, price, benefit] = plans[key]; return `<article class="card"><h3>${name}</h3><div class="price">৳${price.toLocaleString('en-IN')}</div><p>${benefit}</p>${member ? `<button class="alt" data-plan="${key}" ${member.requestedPlan === key ? 'disabled' : ''}>${member.requestedPlan === key ? 'Selected' : 'Request plan'}</button>` : ''}</article>` }).join('')}</div></section>`
+  const cards = keys.map(key => {
+    const plan = catalog.memberships[key]
+    const selected = member?.requestedPlan === key
+    return `<article class="card"><h3>${t(...plan.label)}</h3>
+      <div class="price">${new Intl.NumberFormat(lang === 'bn' ? 'bn-BD' : 'en-BD',{style:'currency',currency:'BDT',maximumFractionDigits:0,currencyDisplay:'narrowSymbol'}).format(plan.fee)}</div>
+      <p>${t(...plan.benefit)}</p>${member ? `<button class="alt" data-plan="${key}" ${selected?'disabled':''}>${selected?t('Selected','নির্বাচিত'):t('Select plan','প্ল্যান বেছে নিন')}</button>`:''}</article>`
+  })
+  return `<section id="memberships"><h2>${t('Membership plans','সদস্যতার পরিকল্পনা')}</h2><p class="muted">${t('Free membership starts immediately. Paid plans can be requested before checkout opens.','ফ্রি সদস্যতা সঙ্গে সঙ্গে চালু হয়। চেকআউট চালুর আগে পেইড প্ল্যানের জন্য অনুরোধ করা যায়।')}</p><div class="cards">${cards.join('')}</div></section>`
 }
 function login() {
-  return `<div class="grid"><section class="card"><h2>${t('Member sign-in', 'সদস্য লগইন')}</h2><div class="row">${['login', 'register', 'recover'].map(id => `<button class="alt" data-mode="${id}" aria-pressed="${mode === id}">${({ login: 'Sign in', register: 'Create account', recover: 'Recovery key' })[id]}</button>`).join('')}</div><form id="identity" class="stack" style="margin-top:22px">${mode === 'register' ? field('name', 'Display name', '', 'text', true) + select('role', 'I am registering as', roles, role) : ''}${field('handle', 'Username', '', 'text', true)}${mode === 'recover' ? field('recovery', 'Single-use recovery key', '', 'password', true) : ''}${field('password', mode === 'recover' ? 'New password' : 'Password', '', 'password', true)}<button>${mode === 'register' ? 'Create free account' : mode === 'recover' ? 'Reset password' : 'Sign in'}</button></form><hr><button id="google" class="alt" ${state.google ? '' : 'disabled'}>G &nbsp; Continue with Google</button>${!state.google ? '<p class="small muted">Google sign-in awaits OAuth activation.</p>' : ''}<details><summary>Bangladesh mobile code</summary>${smsForm()}</details></section><aside class="card light"><h2>One account for buying and selling</h2><p>Save cars, sell privately or apply as a reconditioned, used or brand new dealer. Business identifiers stay private.</p></aside></div>${select('compare', 'Compare plans for', roles, role)}${tiers(null)}`
+  const labels = {
+    login:t('Sign in','প্রবেশ করুন'),
+    register:t('Create account','অ্যাকাউন্ট খুলুন'),
+    recover:t('Reset password','পাসওয়ার্ড পরিবর্তন')
+  }
+  const signup = mode === 'register'
+  const reset = mode === 'recover'
+  const usernameHints = signup ? 'minlength="4" maxlength="32" pattern="[A-Za-z][A-Za-z0-9_.\\-]{3,31}" aria-describedby="handle-help"' : ''
+  const newPassword = signup || reset
+  return `<section class="signin-layout"><div class="card signin-panel">
+    <div class="row modes">${['login','register'].map(id => `<button type="button" class="alt" data-mode="${id}" aria-pressed="${mode===id}">${labels[id]}</button>`).join('')}</div>
+    <h2>${reset?labels.recover:signup?t('Create your CarBuy account','আপনার কারবাই অ্যাকাউন্ট খুলুন'):t('Welcome back','স্বাগতম')}</h2>
+    <form id="identity" class="stack">
+      ${signup ? field('name',t('Display name','নাম'),'','text',true,'autocomplete="name" maxlength="80"') + select('role',t('Account type','অ্যাকাউন্টের ধরন'),roleLabels(),role) : ''}
+      ${field('handle',t('Username','ব্যবহারকারীর নাম'),'','text',true,'autocomplete="username" autocapitalize="none" spellcheck="false" '+usernameHints)}
+      ${signup ? `<small id="handle-help">${t('Use 4–32 characters. Start with an English letter. Letters, numbers, dots, dashes and underscores are allowed.','৪–৩২ অক্ষর ব্যবহার করুন। ইংরেজি অক্ষর দিয়ে শুরু করুন। অক্ষর, সংখ্যা, ডট, ড্যাশ ও আন্ডারস্কোর ব্যবহার করা যায়।')}</small>` : ''}
+      ${reset ? field('recovery',t('Single-use recovery key','একবার ব্যবহারযোগ্য পুনরুদ্ধার চাবি'),'','password',true,'autocomplete="off"') : ''}
+      ${field('password',reset?t('New password','নতুন পাসওয়ার্ড'):t('Password','পাসওয়ার্ড'),'','password',true,newPassword?'autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="password-help"':'autocomplete="current-password" maxlength="128"')}
+      ${newPassword ? `<small id="password-help">${t('Use between 12 and 128 characters.','১২ থেকে ১২৮ অক্ষর ব্যবহার করুন।')}</small>` : ''}
+      <button>${labels[mode]}</button>
+    </form>
+    ${reset?'':`<hr><button id="google" class="google" ${state.google?'':'disabled'}>${signup?t('Sign up with Google','Google দিয়ে অ্যাকাউন্ট খুলুন'):t('Continue with Google','Google দিয়ে চালিয়ে যান')}</button>
+    ${state.google?'':`<p class="small muted">${t('Google sign-in is currently unavailable.','এই মুহূর্তে Google দিয়ে প্রবেশ করা যাচ্ছে না।')}</p>`}`}
+    ${mode==='login'?`<button class="text-button" data-mode="recover">${t('Use a recovery key','পুনরুদ্ধার চাবি ব্যবহার করুন')}</button>`:''}
+    ${state.sms?`<details><summary>${t('Use a Bangladesh mobile number','বাংলাদেশি মোবাইল নম্বর ব্যবহার করুন')}</summary>${smsForm()}</details>`:''}
+  </div><aside class="card light"><h2>${t('Your account, across CarBuy','কারবাইয়ে আপনার অ্যাকাউন্ট')}</h2>
+    <p>${t('Keep a shortlist with private notes. When you’re ready to sell, choose a private seller or showroom profile.','ব্যক্তিগত নোটসহ পছন্দের গাড়ি সংরক্ষণ করুন। বিক্রির সময় ব্যক্তিগত বিক্রেতা বা শোরুম প্রোফাইল বেছে নিন।')}</p>
+    <p>${t('Showrooms can save a private application and return to finish it later.','শোরুমের আবেদন ব্যক্তিগতভাবে সংরক্ষণ করে পরে শেষ করতে পারবেন।')}</p>
+    <a href="#memberships">${t('See membership plans','সদস্যতার প্ল্যান দেখুন')}</a></aside></section>
+    ${select('compare',t('Compare plans for','যার জন্য প্ল্যান তুলনা করবেন'),roleLabels(),role)}${tiers(null)}`
 }
 function smsForm() { return `<form id="sms" class="stack">${smsSent ? field('code', 'Six-digit SMS code', '', 'text', true) : field('phone', 'Bangladesh mobile (+880)', '', 'tel', true)}<button ${state?.sms ? '' : 'disabled'}>${smsSent ? 'Confirm code' : 'Send code'}</button>${state?.sms ? '' : '<p class="small muted">SMS provider activation is pending.</p>'}</form>` }
 const businessFields = [['name', 'Showroom name'], ['area', 'Area'], ['address', 'Street address'], ['phone', 'Business mobile'], ['whatsapp', 'WhatsApp'], ['hours', 'Opening hours'], ['brands', 'Brands carried'], ['specialty', 'Speciality'], ['logo', 'Logo HTTPS URL'], ['map', 'Map HTTPS URL'], ['barvida', 'BARVIDA membership']]
+const accountBangla = {
+  "Sign out": "সাইন আউট",
+  "Save your single-use recovery key": "একবার ব্যবহারযোগ্য পুনরুদ্ধার চাবি সংরক্ষণ করুন",
+  "I saved it": "সংরক্ষণ করেছি",
+  "Profile": "প্রোফাইল",
+  "Display name": "নাম",
+  "District": "জেলা",
+  "Account type": "অ্যাকাউন্টের ধরন",
+  "Language": "ভাষা",
+  "Marketplace updates": "মার্কেটপ্লেসের খবর",
+  "Publish my profile": "আমার প্রোফাইল প্রকাশ করুন",
+  "Save profile": "প্রোফাইল সংরক্ষণ",
+  "Security": "নিরাপত্তা",
+  "Mobile not verified": "মোবাইল যাচাই হয়নি",
+  "A verified Bangladesh mobile is required to submit a showroom.": "শোরুমের আবেদন জমা দিতে যাচাই করা বাংলাদেশি মোবাইল নম্বর লাগবে।",
+  "Verify or change mobile": "মোবাইল যাচাই বা বদলান",
+  "Account data": "অ্যাকাউন্টের তথ্য",
+  "Download export": "তথ্য ডাউনলোড",
+  "Delete account": "অ্যাকাউন্ট মুছুন",
+  "Showroom application": "শোরুমের আবেদন",
+  "Save details privately. Submission requires a mobile check and separate visit or video review.": "ব্যক্তিগতভাবে তথ্য সংরক্ষণ করুন। আবেদন জমা দিতে মোবাইল যাচাই ও সরাসরি বা ভিডিও পর্যালোচনা প্রয়োজন।",
+  "About": "পরিচিতি",
+  "Legal identifiers are encrypted. Leave stored identifiers blank to retain them.": "আইনি পরিচয়সংক্রান্ত তথ্য এনক্রিপ্ট করা হয়। আগের তথ্য রাখতে ঘরগুলো খালি রাখুন।",
+  "Trade licence": "ট্রেড লাইসেন্স",
+  "12-digit TIN": "১২ সংখ্যার টিআইএন",
+  "Owner NID": "মালিকের জাতীয় পরিচয়পত্র",
+  "Save private draft": "ব্যক্তিগত খসড়া সংরক্ষণ",
+  "Submit for verification": "যাচাইয়ের জন্য জমা দিন",
+  "Saved cars": "সংরক্ষিত গাড়ি",
+  "Private note": "ব্যক্তিগত নোট",
+  "Save car": "গাড়ি সংরক্ষণ",
+  "Showroom name": "শোরুমের নাম",
+  "Area": "এলাকা",
+  "Street address": "রাস্তার ঠিকানা",
+  "Business mobile": "ব্যবসার মোবাইল",
+  "WhatsApp": "হোয়াটসঅ্যাপ",
+  "Opening hours": "খোলা থাকার সময়",
+  "Brands carried": "গাড়ির ব্র্যান্ড",
+  "Speciality": "বিশেষত্ব",
+  "Logo HTTPS URL": "লোগোর HTTPS লিংক",
+  "Map HTTPS URL": "মানচিত্রের HTTPS লিংক",
+  "BARVIDA membership": "বারভিডা সদস্যপদ"
+}
 function account(member) {
   const business = member.business || {}
   const dealer = ['reconditioned', 'used', 'new'].includes(member.role)
-  return `<div class="row"><h2 style="flex:1">${escape(member.name || 'My account')}</h2><button id="logout" class="alt">Sign out</button></div>${recovery ? `<section class="card"><h2>Save your single-use recovery key</h2><code>${escape(recovery)}</code><p><button id="ack" class="alt">I saved it</button></p></section>` : ''}<div class="grid"><section class="card"><h2>Profile</h2><form id="profile" class="stack">${field('name', 'Display name', member.name, 'text', true)}${select('district', 'District', districtOptions, member.district)}${select('role', 'Account type', roles, member.role)}${select('lang', 'Language', { en: 'English', bn: 'বাংলা' }, member.lang)}<label><input type="checkbox" name="alerts" ${member.alerts ? 'checked' : ''}> Marketplace updates</label><label><input type="checkbox" name="published" ${member.published ? 'checked' : ''}> Publish my profile</label><button>Save profile</button></form></section><section class="card"><h2>Security</h2><p>${escape(member.phone || 'Mobile not verified')}</p><button id="google" class="alt" ${state.google ? '' : 'disabled'}>${member.google ? 'Google connected' : 'Link Google'}</button><p class="small muted">A verified Bangladesh mobile is required to submit a showroom.</p><details><summary>Verify or change mobile</summary>${smsForm()}</details><details><summary>Account data</summary><button id="export" class="alt">Download export</button><button id="delete" class="alt">Delete account</button></details></section></div>${dealer ? `<section class="card"><h2>Showroom application</h2><p class="muted">${escape(business.status || 'Draft')} · Save details privately. Submission requires a mobile check and separate visit or video review.</p><form id="business" class="grid"><input type="hidden" name="revision" value="${Number(business.revision || 0)}">${select('district', 'District', districtOptions, business.district || '')}${businessFields.map(([key, label]) => field(key, label, business[key] || '')).join('')}<label class="full">About<textarea name="about">${escape(business.about || '')}</textarea></label><p class="small muted full">Legal identifiers are encrypted. Leave stored identifiers blank to retain them.</p>${field('licence', 'Trade licence', '', 'password')}${field('tin', '12-digit TIN', '', 'password')}${field('nid', 'Owner NID', '', 'password')}<div class="row full"><button class="alt" name="submit" value="false">Save private draft</button><button name="submit" value="true">Submit for verification</button></div></form></section>` : ''}<section class="card"><h2>Saved cars</h2>${new URLSearchParams(location.search).get('save') ? `<form id="save">${field('note','Private note')}<button>Save car</button></form>` : ''}${member.saved.map(item => `<p>${escape(item.listing)} · ${escape(item.note)}</p>`).join('')}</section>${tiers(member)}`
+  const text = (key) => lang === 'bn' && Object.hasOwn(accountBangla,key) ? accountBangla[key] : key
+  return `<div class="row"><h2 style="flex:1">${escape(member.name || 'My account')}</h2><button id="logout" class="alt">${text('Sign out')}</button></div>${recovery?.owner===member.id ? `<section class="card"><h2>${text('Save your single-use recovery key')}</h2><code>${escape(recovery.key)}</code><p><button id="ack" class="alt">${text('I saved it')}</button></p></section>` : ''}<div class="grid"><section class="card"><h2>${text('Profile')}</h2><form id="profile" class="stack">${field('name', text('Display name'), member.name, 'text', true)}${select('district', text('District'), districtOptions, member.district)}${select('role', text('Account type'), roleLabels(), member.role)}${select('lang', text('Language'), { en: 'English', bn: 'বাংলা' }, member.lang)}<label><input type="checkbox" name="alerts" ${member.alerts ? 'checked' : ''}> ${text('Marketplace updates')}</label><label><input type="checkbox" name="published" ${member.published ? 'checked' : ''}> ${text('Publish my profile')}</label><button>${text('Save profile')}</button></form></section><section class="card"><h2>${text('Security')}</h2><p>${escape(member.phone || text('Mobile not verified'))}</p><button id="google" class="alt" ${state.google && !member.google ? '' : 'disabled'}>${member.google ? t('Google connected','Google যুক্ত আছে') : t('Link Google to this account','এই অ্যাকাউন্টের সঙ্গে Google যুক্ত করুন')}</button><p class="small muted">${member.email?escape(member.email):''}</p>
+    <details><summary>${t('Password and recovery','পাসওয়ার্ড ও পুনরুদ্ধার')}</summary>
+      <form class="stack" id="set-password">
+        ${member.handle ? `<p>${t('Username','ব্যবহারকারীর নাম')} · ${escape(member.handle)}</p>` : field('handle',t('Choose a username','ব্যবহারকারীর নাম বেছে নিন'),'','text',true,'autocomplete="username" minlength="4" maxlength="32"')}
+        ${field('password',t('New password (12–128 characters)','নতুন পাসওয়ার্ড (১২–১২৮ অক্ষর)'),'','password',true,'autocomplete="new-password" minlength="12" maxlength="128"')}
+        <button class="alt">${t('Set password','পাসওয়ার্ড নির্ধারণ করুন')}</button>
+      </form>
+      ${member.handle ? `<button class="text-button" id="new-key">${t('Replace recovery key','নতুন পুনরুদ্ধার চাবি নিন')}</button>` : ''}
+    </details><p class="small muted">${text('A verified Bangladesh mobile is required to submit a showroom.')}</p><details><summary>${text('Verify or change mobile')}</summary>${smsForm()}</details><details><summary>${text('Account data')}</summary><button id="export" class="alt">${text('Download export')}</button><button id="delete" class="alt">${text('Delete account')}</button></details></section></div>${dealer ? `<section class="card"><h2>${text('Showroom application')}</h2><p class="muted">${escape(business.status || 'Draft')} · ${text('Save details privately. Submission requires a mobile check and separate visit or video review.')}</p><form id="business" class="grid"><input type="hidden" name="revision" value="${Number(business.revision || 0)}">${select('district', text('District'), districtOptions, business.district || '')}${businessFields.map(([key, label]) => field(key, text(label), business[key] || '')).join('')}<label class="full">${text('About')}<textarea name="about">${escape(business.about || '')}</textarea></label><p class="small muted full">${text('Legal identifiers are encrypted. Leave stored identifiers blank to retain them.')}</p>${field('licence', text('Trade licence'), '', 'password')}${field('tin', text('12-digit TIN'), '', 'password')}${field('nid', text('Owner NID'), '', 'password')}<div class="row full"><button class="alt" name="submit" value="false">${text('Save private draft')}</button><button name="submit" value="true">${text('Submit for verification')}</button></div></form></section>` : ''}<section class="card"><h2>${text('Saved cars')}</h2>${new URLSearchParams(location.search).get('save') ? `<form id="save">${field('note',text('Private note'))}<button>${text('Save car')}</button></form>` : ''}${member.saved.map(item => `<p>${escape(item.listing)} · ${escape(item.note)}</p>`).join('')}</section>${tiers(member)}`
 }
-function render() { document.documentElement.lang = lang; $('#language').textContent = lang === 'bn' ? 'English' : 'বাংলা'; $('#headline').textContent = t('Your CarBuy account', 'আপনার কারবাই অ্যাকাউন্ট'); $('#intro').textContent = t('Buy, save cars, sell privately or register a showroom.', 'গাড়ি কিনুন, পছন্দের গাড়ি রাখুন, নিজের গাড়ি বিক্রি করুন অথবা শোরুম নিবন্ধন করুন।'); $('#app').innerHTML = state.user ? account(state.user) : login() }
-async function update(path, payload) { try { const result = await api(path, payload); if (result.recovery) recovery = result.recovery; if (path === 'sms') smsSent = true; if (path === 'sms-check') smsSent = false; if (path === 'google') { location.assign(result.url); return } if (path === 'export') { const url = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'carbuy-account.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000) } state = await api('me'); render(); notice('Saved successfully.') } catch (error) { notice('Request failed: ' + error.message, true) } }
-document.addEventListener('submit', event => { event.preventDefault(); const form = event.target, values = Object.fromEntries(new FormData(form)); if (form.id === 'identity') update(mode, values); if (form.id === 'profile') update('profile', { ...values, alerts: !!form.querySelector('[name=alerts]:checked'), published: !!form.querySelector('[name=published]:checked') }); if (form.id === 'sms') update(smsSent ? 'sms-check' : 'sms', values); if (form.id === 'save') update('saved', {listing:new URLSearchParams(location.search).get('save'),note:values.note}); if (form.id === 'business') update('business', { ...values, revision: Number(values.revision), submit: event.submitter?.value === 'true' }) })
-document.addEventListener('click', event => { const button = event.target.closest('button'); if (!button) return; if (button.id === 'language') { lang = lang === 'bn' ? 'en' : 'bn'; render() } if (button.dataset.mode) { mode = button.dataset.mode; render() } if (button.dataset.plan) update('membership', { plan: button.dataset.plan }); if (button.id === 'google') update('google', {}); if (button.id === 'logout') update('logout', {}); if (button.id === 'ack') { recovery = ''; render() } if (button.id === 'export') update('export', {}); if (button.id === 'delete' && confirm('Delete this account?')) update('delete', { confirm: true }) })
-document.addEventListener('change', event => { if (event.target.name === 'compare') { role = event.target.value; render() } })
-api('me').then(value => { state = value; render() }).catch(() => notice('Account service unavailable.', true))
+function render() { document.documentElement.lang = lang; $('#language').textContent = lang === 'bn' ? 'English' : 'বাংলা'; $('#headline').textContent = t('Your CarBuy account', 'আপনার কারবাই অ্যাকাউন্ট'); $('#intro').textContent = t('Buy, save cars, sell privately or register a showroom.', 'গাড়ি কিনুন, পছন্দের গাড়ি রাখুন, নিজের গাড়ি বিক্রি করুন অথবা শোরুম নিবন্ধন করুন।'); $('#eyebrow').textContent=t('Bangladesh member accounts','বাংলাদেশের সদস্য অ্যাকাউন্ট'); document.querySelectorAll('nav a').forEach((link,index)=>{link.textContent=[t('Cars','গাড়ি'),t('Pricing','মূল্য'),t('Account','অ্যাকাউন্ট')][index]}); $('#app').innerHTML = state.user ? account(state.user) : login() }
+const messages = {
+ login_failed: ['The username or password is incorrect.','ব্যবহারকারীর নাম বা পাসওয়ার্ড সঠিক নয়।'],
+ handle_taken: ['That username is taken. Pick another or sign in.','এই ব্যবহারকারীর নামটি ইতিমধ্যে ব্যবহৃত। অন্য নাম নিন বা প্রবেশ করুন।'],
+ invalid_handle: ['Use a 4–32 character username starting with an English letter.','ইংরেজি অক্ষর দিয়ে শুরু করে ৪–৩২ অক্ষরের ব্যবহারকারীর নাম দিন।'],
+ invalid_password: ['Use a password of 12–128 characters.','১২–১২৮ অক্ষরের পাসওয়ার্ড দিন।'],
+ recovery_failed: ['Check the username and unused recovery key.','ব্যবহারকারীর নাম ও অব্যবহৃত পুনরুদ্ধার চাবি মিলিয়ে নিন।'],
+ recent_login: ['Sign out and sign in again before changing security settings.','নিরাপত্তা সেটিংস বদলানোর আগে বেরিয়ে আবার প্রবেশ করুন।'],
+ session_changed: ['The signed-in account changed. Check the account shown and try again.','প্রবেশ করা অ্যাকাউন্ট বদলেছে। দেখানো অ্যাকাউন্টটি দেখে আবার চেষ্টা করুন।'],
+ sign_in: ['Your session ended. Please sign in again.','আপনার সেশনের মেয়াদ শেষ। আবার প্রবেশ করুন।'],
+ try_later: ['Too many attempts. Please try again later.','অতিরিক্ত চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।'],
+ google_cancelled: ['Google sign-in was cancelled. You can choose an account again.','Google লগইন বাতিল হয়েছে। আবার একটি অ্যাকাউন্ট বেছে নিন।'],
+ google_failed: ['Google sign-in could not finish. Start again and choose your Google account.','Google দিয়ে প্রবেশ সম্পন্ন হয়নি। আবার শুরু করে আপনার Google অ্যাকাউন্ট বেছে নিন।'],
+ expired_code: ['This sign-in expired. Start again.','এই লগইনের মেয়াদ শেষ। আবার শুরু করুন।'],
+ identity_in_use: ['That identity is already connected to a different account. Sign out to use it.','এই পরিচয়টি অন্য একটি অ্যাকাউন্টে যুক্ত আছে। এটি ব্যবহার করতে সাইন আউট করুন।'],
+ verify_mobile: ['Verify your mobile number before submitting your showroom. You can save a draft now.','শোরুম জমা দেওয়ার আগে মোবাইল নম্বর যাচাই করুন। এখন খসড়া সংরক্ষণ করা যাবে।'],
+ invalid_fields: ['Please check the required details and try again.','আবশ্যিক তথ্য যাচাই করে আবার চেষ্টা করুন।'],
+ stale_draft: ['Your showroom was updated elsewhere. Refresh before editing.','শোরুমের তথ্য অন্যত্র পরিবর্তিত হয়েছে। সম্পাদনার আগে রিফ্রেশ করুন।'],
+ invalid_phone:['Enter a Bangladesh mobile number.','বাংলাদেশি মোবাইল নম্বর লিখুন।'],
+ invalid_tin:['Enter a 12-digit TIN.','১২ সংখ্যার টিআইএন লিখুন।'],
+ invalid_nid:['Enter a valid 10, 13 or 17 digit NID.','১০, ১৩ বা ১৭ সংখ্যার জাতীয় পরিচয়পত্র নম্বর লিখুন।']
+}
+function showError(code) {
+  notice(t(...(Object.hasOwn(messages,code) ? messages[code] : ['Unable to finish. Please try again.','কাজটি সম্পন্ন হয়নি। আবার চেষ্টা করুন।'])),true)
+}
+function setState(next) {
+  if (state?.user?.id !== next.user?.id || !next.user) { recovery=null; smsSent=false }
+  state=next
+  if (state.user) lang=state.user.lang
+}
+function downloadExport(value) {
+  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}))
+  const link=document.createElement('a')
+  link.href=url; link.download='carbuy-account.json'; link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+async function update(path,payload) {
+  if (busy) return
+  busy=true
+  $('#app').inert=true
+  $('#app').setAttribute('aria-busy','true')
+  notice(t('Please wait…','অনুগ্রহ করে অপেক্ষা করুন…'))
+  try {
+    const result=await api(path,payload)
+    if (path==='google') { location.assign(result.url); return }
+    if (path==='logout' || path==='delete') {
+      mode='login'; setState({...state,user:null}); render()
+      notice(path==='logout'?t('You have signed out.','আপনি সাইন আউট করেছেন।'):t('Your account has been deleted.','আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।'))
+      return
+    }
+    if (path==='export') downloadExport(result)
+    setState(await api('me'))
+    if (result.recovery && result.memberId===state.user?.id) recovery={key:result.recovery,owner:result.memberId}
+    if (path==='sms') smsSent=true
+    if (path==='sms-check') smsSent=false
+    render()
+    const feedback={register:t('Your free account is ready. Save your recovery key below.','আপনার ফ্রি অ্যাকাউন্ট তৈরি হয়েছে। নিচের চাবিটি সংরক্ষণ করুন।'),login:t('You are signed in.','আপনি প্রবেশ করেছেন।'),logout:t('You have signed out.','আপনি সাইন আউট করেছেন।'),recover:t('Password updated. Save your new recovery key.','পাসওয়ার্ড বদলেছে। নতুন পুনরুদ্ধার চাবি সংরক্ষণ করুন।')}
+    notice(feedback[path] || t('Saved successfully.','সংরক্ষণ করা হয়েছে।'))
+  } catch (error) {
+    if (['session_changed','sign_in'].includes(error.message)) {
+      recovery=null
+      setState({...state,user:null}); mode='login'; render()
+      try { setState(await api('me')); render() } catch { /* Keep private fields cleared when offline. */ }
+    }
+    showError(error.message)
+  } finally {
+    busy=false; $('#app').inert=false; $('#app').removeAttribute('aria-busy')
+  }
+}
+document.addEventListener('submit', event => {
+  event.preventDefault()
+  const form=event.target
+  const values=Object.fromEntries(new FormData(form))
+  if(form.id==='identity') update(mode,{...values,lang})
+  if(form.id==='profile') update('profile',{...values,alerts:form.elements.alerts.checked,published:form.elements.published.checked})
+  if(form.id==='sms') update(smsSent?'sms-check':'sms',values)
+  if(form.id==='save') update('saved',{listing:query.get('save'),note:values.note})
+  if(form.id==='business') update('business',{...values,revision:Number(values.revision),submit:event.submitter?.value==='true'})
+  if(form.id==='set-password') update('password',values)
+})
+document.addEventListener('click', event => {
+  const button=event.target.closest('button')
+  if (!button || busy) return
+  if (button.id==='language') { lang=lang==='bn'?'en':'bn'; render() }
+  if (button.dataset.mode) { mode=button.dataset.mode; $('#message').className='notice hide'; render() }
+  if (button.dataset.plan) update('membership',{plan:button.dataset.plan})
+  if (button.id==='google') update('google',{intent:state.user?'link':mode==='register'?'signup':'signin',role,lang,save:query.get('save')})
+  if (button.id==='logout') update('logout',{})
+  if (button.id==='ack') { recovery=null; render() }
+  if (button.id==='export') update('export',{})
+  if (button.id==='new-key') update('recovery',{})
+  if (button.id==='delete' && confirm(t('Delete your CarBuy account?','আপনার কারবাই অ্যাকাউন্ট মুছবেন?'))) update('delete',{confirm:true})
+})
+document.addEventListener('change', event => {
+  if (event.target.form?.id==='identity' && event.target.name==='role') role=event.target.value
+  if (event.target.name==='compare') { role=event.target.value; render() }
+})
+async function refresh(initial=false) {
+  if (busy) return
+  try {
+    const next=await api('me')
+    if (!initial && (busy || state?.user?.id===next.user?.id)) return
+    setState(next); render()
+    if (initial && query.get('auth')==='failed') showError(query.get('reason') || 'google_failed')
+  } catch { notice(t('Account service unavailable. Refresh to try again.','অ্যাকাউন্ট সেবা পাওয়া যাচ্ছে না। রিফ্রেশ করে আবার চেষ্টা করুন।'),true) }
+}
+document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='visible') refresh() })
+window.addEventListener('pageshow',event=>{if(event.persisted) refresh()})
+refresh(true)

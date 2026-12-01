@@ -20,7 +20,7 @@ const field="mt-1.5 block w-full min-w-0 rounded-lg border bg-background px-3 py
 const button="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background disabled:opacity-50"
 const secondary="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
 const api="/api/account/"
-const remote=process.env.NEXT_PUBLIC_ACCOUNT_URL
+const remote=process.env.NEXT_PUBLIC_ACCOUNT_URL || "https://carbuy-member-accounts.sure-tuna-4930.chatgpt.site/account"
 function Input({label,id,value="",required=false,type="text",max=200,auto}: {label:string;id:string;value?:string;required?:boolean;type?:string;max?:number;auto?:string}) {
  return <label className="block text-sm font-medium">{label}<input name={id} className={field} type={type} defaultValue={value} required={required} maxLength={max} autoComplete={auto} /></label>
 }
@@ -69,7 +69,8 @@ export function AccountCenter() {
  useEffect(()=>{
   const params=new URLSearchParams(window.location.search)
   async function start() {
-   if(remote){const target=new URL(remote);for(const key of ["save","role","lang"])if(params.has(key))target.searchParams.set(key,params.get(key)!);setDestination(target.toString())}
+   if(remote){const target=new URL(remote);for(const key of ["save","role","lang","mode"])if(params.has(key))target.searchParams.set(key,params.get(key)!);setDestination(target.toString())}
+   if (params.get("mode")==="register") setMode("register")
    if (params.get("auth")==="failed") setErr("google_failed")
    if (params.get("save")) setListing((params.get("save")||"").slice(0,80))
    const role=params.get("role");if(role && Object.hasOwn(memberRoles,role))setAudience(role as MemberRole)
@@ -77,7 +78,7 @@ export function AccountCenter() {
    if(params.has("member")){
     try {const r=await fetch(api+"public/"+encodeURIComponent(params.get("member")||""),{cache:"no-store"});if(!r.ok)throw Error();setPublicView(await r.json());return}catch{setErr("profile_unavailable")}
    }
-   try {const next=await refresh(); if(!next.user && next.sms)setMode("phone"); if(next.user && !params.has("lang"))setLanguage(next.user.lang)} catch {setOffline(true)}
+   try {const next=await refresh(); if(next.user && !params.has("lang"))setLanguage(next.user.lang)} catch {setOffline(true)}
   }
   void start()
  },[])
@@ -85,7 +86,9 @@ export function AccountCenter() {
   if(busy)return
   setBusy(true);setErr("");setNotice("")
   try {
-   const response=await fetch(api+path,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)})
+   const headers = new Headers({ "Content-Type": "application/json" })
+   if (server?.user) headers.set("X-CarBuy-Member", server.user.id)
+   const response=await fetch(api+path,{method:"POST",credentials:"same-origin",headers,body:JSON.stringify(values)})
    const result=await response.json()
    if(!response.ok)throw Error(result.error || "service_error")
    if(result.invite)setInvite(result.invite);else if(path==="logout"||path==="delete")setInvite("")
@@ -95,6 +98,7 @@ export function AccountCenter() {
     const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:"application/json"}))
     const a=document.createElement("a");a.href=url;a.download="carbuy-account.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
    }
+   if(path==="logout"||path==="delete")setMode("login")
    if(path==="sms")setSmsSent(true)
    else {if(path==="sms-check" || path==="logout")setSmsSent(false);const next=await refresh()
     if (next.user && (path==="login" || path==="profile" || path==="sms-check"))setLanguage(next.user.lang)}
@@ -111,7 +115,11 @@ export function AccountCenter() {
   {smsSent&&<button type="button" className={secondary} onClick={()=>setSmsSent(false)}>{t("New code","নতুন কোড")}</button>}</div>
   {!server?.sms&&<small>{t("SMS delivery awaits provider activation.","এসএমএস সেবা চালুর অপেক্ষায়।")}</small>}
  </form>
- const googleButton=<div><button disabled={busy||!server?.google} className={secondary+" w-full"} onClick={()=>void run("google")}><span aria-hidden className="font-bold">G</span>{u?t("Link Google account","Google অ্যাকাউন্ট যুক্ত করুন"):t("Continue with Google","Google দিয়ে চালিয়ে যান")}</button>
+ const googleButton=<div><button disabled={busy||!server?.google} className={secondary+" w-full"} onClick={() => void run("google", {
+   intent: u ? "link" : mode === "register" ? "signup" : "signin",
+   role: u?.role ?? audience,
+   lang,
+  })}><span aria-hidden className="font-bold">G</span>{u?t("Link Google account","Google অ্যাকাউন্ট যুক্ত করুন"):t("Continue with Google","Google দিয়ে চালিয়ে যান")}</button>
  {!server?.google&&<small className="mt-2 block text-muted-foreground">{t("Google sign-in awaits the site's OAuth credentials.","সাইটের OAuth সংযোগ সম্পন্ন হলে Google লগইন চালু হবে।")}</small>}</div>
 
  if(publicView)return <main lang={lang} className="mx-auto w-full max-w-3xl flex-1 px-5 py-12" translate="no"><p className="text-sm text-muted-foreground">{t("Public seller profile","বিক্রেতার প্রকাশিত প্রোফাইল")}</p><h1 className="my-3 text-4xl font-semibold">{publicView.name}</h1><p>{publicView.district} · {t("Member since","সদস্য হয়েছেন")} {new Date(publicView.created*1000).toLocaleDateString(lang)}</p>{publicView.phoneVerified&&<p className="my-3 flex gap-2"><ShieldCheck/>{t("Mobile verified","মোবাইল যাচাইকৃত")}</p>}
@@ -126,11 +134,17 @@ export function AccountCenter() {
   {feedback&&<p role={err?"alert":"status"} className="sticky top-16 z-20 mb-5 rounded-xl border bg-background p-4 text-sm font-semibold shadow">{feedback}</p>}
   {!u&&<div className="grid items-start gap-5 md:grid-cols-[1.1fr_1fr]">
    <Section title={t("Member sign-in","সদস্য লগইন")}>
-    {offline?<div className="space-y-4"><p>{t("This public preview shows the membership plans. Private accounts run on the secure account service.","এই পাবলিক প্রিভিউতে সদস্যতার পরিকল্পনা দেখুন। ব্যক্তিগত অ্যাকাউন্ট সুরক্ষিত সার্ভিসে চলে।")}</p>
-     {destination?<a href={destination} className={button}>{t("Open secure sign-in","সুরক্ষিত লগইন খুলুন")}</a>:<p className="text-sm text-muted-foreground">{t("Public registration opens when the account host is connected.","অ্যাকাউন্ট হোস্ট সংযুক্ত হলে জনসাধারণের নিবন্ধন খুলবে।")}</p>}</div>:
+    {offline?<div className="space-y-4"><p>{t("Open your CarBuy account to continue.", "এগোতে আপনার কারবাই অ্যাকাউন্ট খুলুন।")}</p>
+     <a href={destination} className={button}>{t("Go to sign-in","লগইন করুন")}</a></div>:
     !server?<p role="status">{t("Connecting…","সংযোগ হচ্ছে…")}</p>:<>
      <div className="mb-5 flex flex-wrap gap-2">{(["phone","login","register"] as const).map((m,index)=><button className={mode===m?button:secondary} aria-pressed={mode===m} key={m} onClick={()=>{setMode(m);setErr("");setNotice("")}}>{[t("Mobile code","মোবাইল কোড"),t("Password","পাসওয়ার্ড"),t("Create account","অ্যাকাউন্ট খুলুন")][index]}</button>)}</div>
      {mode==="phone"?phoneForm:<form key={mode} className="grid gap-4" onSubmit={e=>void run(mode,data(e))}>
+      {mode==="register"&&<label className="block text-sm font-medium">
+       {t("Account type", "অ্যাকাউন্টের ধরন")}
+       <select className={field} name="role" value={audience} onChange={e=>setAudience(e.target.value as MemberRole)}>
+        {Object.entries(memberRoles).map(([key,label])=><option key={key} value={key}>{label[i]}</option>)}
+       </select>
+      </label>}
       {mode==="register"&&<Input id="name" label={t("Display name","প্রদর্শিত নাম")} required max={80} auto="nickname"/>}
       <Input id="handle" label={t("Username (4–32 Latin characters)","ইউজারনেম (৪–৩২ লাতিন অক্ষর)")} required max={32} auto="username"/>
       {mode==="recover"&&<Input id="recovery" auto="off" type="password" required max={43} label={t("One-time recovery key","একবার ব্যবহারযোগ্য পুনরুদ্ধার চাবি")}/>}
