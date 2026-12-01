@@ -24,6 +24,7 @@ export default async function CarDetail({ params }: { params: Promise<{ id: stri
         <dl className="mt-8 grid grid-cols-2 gap-4 border-y py-6 text-sm"><div><dt className="text-muted-foreground">Mileage</dt><dd>{car.mileageKm.toLocaleString()} km</dd></div><div><dt className="text-muted-foreground">Fuel</dt><dd>{car.fuel}</dd></div><div><dt className="text-muted-foreground">Transmission</dt><dd>{car.transmission}</dd></div><div><dt className="text-muted-foreground">Location</dt><dd>{car.area}, {car.city}</dd></div></dl>
         <p className="mt-7 rounded-xl border p-4 text-sm text-muted-foreground">This is sample inventory. Try saved cars, demo chat and reports in the interactive marketplace; no real seller contact or transaction is available.</p>
         <Link href={`/studio?tab=buy&listing=${car.id}`} className="mt-5 inline-block rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background">Open in interactive demo</Link>
+        <Link href={"/account?save="+encodeURIComponent(car.id)} className="inline-flex rounded-full border px-4 py-2 text-sm">Save to my account</Link>
         <ShareListing title={`${car.year} ${car.make} ${car.model}`} />
       </div>
     </div>

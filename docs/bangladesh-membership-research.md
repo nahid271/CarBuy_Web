@@ -1,0 +1,27 @@
+# Bangladesh account and showroom membership study
+
+Desk research, 1 December 2026. The observations below come from first-party registration forms, help pages and published tariffs. They describe advertised offerings. CarBuy has not purchased these plans, interviewed dealers or measured conversion yet.
+
+| Market observation | Decision for CarBuy |
+| --- | --- |
+| CarHat advertises free browsing, saving, chatting and posting. It describes email/password signup with an emailed code, plus a showroom stock page, enquiries and vehicle-level reporting for dealers. [CarHat FAQ](https://carhat.bd/faq) | Let a person register and start a shortlist free. Keep one identity as a buyer begins selling or opens a business. Show membership fees separately from listing fees. |
+| GarirBazar offers phone, email and social sign-in. Its private standard ad is free. A premium boost is ৳500 for 30 days. Packs of 20 and 50 boosts cost ৳8,000 and ৳15,000. [GarirBazar seller pricing](https://www.garirbazar.com/en/advertising) | Offer several recovery and sign-in methods. A private owner with one car needs a fixed term and a single optional promotion more than a recurring showroom subscription. A boost and an inventory slot buy different services. |
+| Garinen's partner form separates the showroom mobile from the applicant's login. It asks for name, location, street address and trade licence, keeps the optional licence file private and describes a manual verification step. [Garinen partner registration](https://garinen.com/partner/register) | Keep the verified account mobile separate from business contact numbers. Save a draft before legal information is complete. Changing reviewed details requires another review. |
+| BDCarWheels' showroom form advertises standard directory placement at ৳500 for six months or ৳800 for one year. Its 30-day featured products run from ৳1,500 to ৳1,800, depending on placement. It collects map, brands and services such as trade-in and test drives. [BDCarWheels showroom form and plan selector](https://www.bdcarwheels.com/list-your-showroom/) | A business profile alone has inexpensive alternatives. Offer showroom preparation for free. Charge for vehicle-months of inventory or promotion. Capture map, hours, brands, trade-in services and dealer specialisation as relevant. |
+| Car Buy Sell Bangladesh markets free posting and direct contact in two languages. Its public dealer-plan link leads to sign-in. [Marketplace](https://www.carbuysell.com.bd/) · [Dealer plan entry](https://www.carbuysell.com.bd/pricing-plan) | Show CarBuy's own prices before signup. There is no comparable public subscription price from this source to use as a benchmark. |
+| BARVIDA describes its specific role for reconditioned vehicle importers and dealers, and offers a member lookup. [BARVIDA](https://www.barvida.com.bd/) | Capture the association number if held. Use the appropriate business context for used and new-car sellers. Reconditioned import details, trade-in/inspection services and new-car distributor relationships have different meanings. Verification requires evidence regardless of the chosen plan. |
+
+### Proposed pilot prices in taka
+
+| Membership | Eligibility and term | Proposed benefits and arithmetic |
+| --- | --- | --- |
+| Free, ৳0 | All five account types, ongoing | Cross-device saved cars with private notes, account export and recovery, one identity for buying and selling, and saved dealer applications with private verification details. Up to 100 saved cars. Vehicle publication fees are separate. |
+| Seller Plus, ৳500 | Private owner, 60 days | One ৳300 listing and one seven-day ৳300 Top placement. The proposed bundle saves ৳100, or 16.7%, against both items individually. An owner who only needs a listing spends less at the ৳300 base price. |
+| Showroom Starter, ৳1,100 | All three dealer categories, 30 days | Five vehicle listings, ৳220 per used slot at full utilisation. The upfront amount is ৳1,400 below the existing 10-credit pack. With only two cars, effective cost rises to ৳550 per vehicle. |
+| Showroom Growth, ৳4,000 | All three dealer categories, 30 days | Twenty listings, ৳200 each at full utilisation. Two 10-credit packs would cost ৳5,000. The 50-pack also costs ৳200 per credit with a higher upfront spend. At eight active cars Growth costs ৳500 per car. |
+
+Benefits for paid plans are proposals. Selecting a tier records an upgrade request and its price at the time of request. Free remains active until payment and fulfilment exist. Requests do not create an obligation or renew automatically. The existing 10/50/200 pay-as-you-go packs remain available as separate price comparisons. The public CarBuy pricing study provides the base tariffs and BRTA registration context. [Prior market study](./bangladesh-pricing-research.md)
+
+### Validation before launch
+
+Compare private-owner signup, first saved car, completed submissions and qualified enquiries across free and paid cohorts. For showrooms record monthly active stock, used versus purchased capacity, and the share returning after day 30 by category and district. Track completion at the mobile-verification and legal-details steps without logging identifiers or documents. Sample Dhaka, Chattogram and other districts. At the same stock level, compare willingness to pay across all three dealer categories before introducing different dealer tariffs. Treat a request as interest and settled repeat usage as revenue evidence.

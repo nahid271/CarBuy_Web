@@ -1,0 +1,20 @@
+{
+  "name": "@carbuy/accounts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787",
+    "db:local": "wrangler d1 migrations apply carbuy-accounts --local",
+    "test": "node --test test/*.test.mjs",
+    "prepare:assets": "node prepare.mjs",
+    "review": "node review.mjs",
+    "deploy": "npm run prepare:assets && wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

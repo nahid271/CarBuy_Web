@@ -3,6 +3,10 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  async rewrites() {
+    const origin = process.env.CARBUY_ACCOUNTS_API_ORIGIN
+    return origin ? [{ source: "/api/account/:path*", destination: origin + "/api/account/:path*" }] : []
+  },
   cacheComponents: true,
   partialPrefetching: true,
   images: {

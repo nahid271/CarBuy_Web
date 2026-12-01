@@ -1,5 +1,7 @@
 # CarBuy MVP requirement audit
 
+For the account and dealer changes verified on 1 December 2026, see the [incremental PRD evidence register](docs/prd-account-progress.md).
+
 Audited 20 November 2026 against the user-supplied `PRD.html` and repository commit `4bf4cca`. This is a code-and-test audit, not a production launch certification. The PRD has **131 requirement IDs in sections 9.1–9.15**. It has **no sections 9.16–9.25**; its numbered sections 10–25 discuss launch and later planning. Appendix A is the MVP screen inventory, Appendix B the notification matrix, and Appendices C–D are a glossary and sources.
 
 **Verdict: the actual CarBuy MVP is not complete.** The repository contains substantial local prototypes, but no production identity system, hosted transactional data layer, live payment or notification providers, Android app, or unified admin console. The public GitHub Pages link is a static **visual preview** with sample cars, not the operational marketplace. “Local” below means behavior exists in a local service or demo and may have tests; it does **not** mean deployed, integrated, secure for real customer data, or ready for launch. “Partial” means a required part or integration is absent. “Missing” means there is no meaningful implementation of the requirement.

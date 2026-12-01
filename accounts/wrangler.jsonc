@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "carbuy-member-accounts",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "carbuy-accounts", "migrations_dir": "migrations" }],
+  "assets": { "directory": ".assets", "binding": "ASSETS", "run_worker_first": ["/", "/api/account/*"] },
+  "triggers": { "crons": ["25 2 * * *"] },
+  "observability": { "enabled": false }
+}

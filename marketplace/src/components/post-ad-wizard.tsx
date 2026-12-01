@@ -15,7 +15,7 @@ import {
 type Form = Partial<NewDemoListing>
 const fields = "mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:border-foreground"
 const card = "rounded-2xl border border-border bg-card p-5 sm:p-7"
-const districts = ["Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura","Brahmanbaria","Chandpur","Chapainawabganj","Chattogram","Chuadanga","Cox's Bazar","Cumilla","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha","Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokati","Jhenaidah","Joypurhat","Khagrachhari","Khulna","Kishoreganj","Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura","Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh","Naogaon","Narail","Narayanganj","Narsingdi","Natore","Netrokona","Nilphamari","Noakhali","Pabna","Panchagarh","Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur","Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet","Tangail","Thakurgaon"]
+import { districts } from "../../../shared/districts"
 const steps = ["Seller type", "Vehicle identity", "Condition & papers", "Price & location", "Photos & description", "Review & post"]
 const bnSteps = ["বিক্রেতার ধরন", "গাড়ির পরিচয়", "অবস্থা ও কাগজপত্র", "দাম ও এলাকা", "ছবি ও বিবরণ", "যাচাই ও পোস্ট"]
 const categoryBn: Record<DemoSellerCategory, { label: string; detail: string }> = {
@@ -187,7 +187,7 @@ export function PostAdWizard() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "The sample ad could not be submitted.") }
   }
 
-  return <main className="flex-1"><div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
+  return <main className="flex-1"><Link href="/account?role=private" className="mb-4 inline-block text-sm underline">{bn ? "বিক্রেতার অ্যাকাউন্ট খুলুন বা পরিচালনা করুন" : "Create or manage your seller account"}</Link><div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-16">
     <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted-foreground">{bn ? "কারবাই · বিজ্ঞাপন দিন" : "CarBuy · post an ad"}</p>
     <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight sm:text-6xl">{bn ? "আপনার গাড়ির বিজ্ঞাপন দিন।" : "Put your car in front of buyers."}</h1>
     <p className="mt-4 max-w-3xl text-sm leading-7 text-muted-foreground">{bn ? "প্রথমে আপনার বিক্রেতার ধরন বেছে নিন। তারপর গাড়ির তথ্য, দাম, ছবি ও কাগজপত্রের ঘোষণা দিন। এই প্রিভিউতে কোনো বাস্তব অ্যাকাউন্ট, পেমেন্ট বা যাচাই নেই।" : "First choose how you sell. Then add vehicle details, price, photos and a declaration about original papers. This preview has no real accounts, payments or verification."}</p>
